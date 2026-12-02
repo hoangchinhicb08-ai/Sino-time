@@ -24,6 +24,11 @@ Không cần bước build: đưa thư mục này lên bất kỳ hosting tĩnh 
 
 Khi chưa kết nối Supabase, app vẫn chạy với dữ liệu lưu trên chính thiết bị đó (có dữ liệu mẫu để xem thử).
 
+## Lương cố định theo tháng
+
+Quản trị → Nhân viên → Sửa → nhập **Lương cố định/tháng**. Người có ô này: thực lãnh = lương tháng − tạm ứng (ngày nghỉ chỉ ghi nhận, không trừ lương). Để trống thì tính theo ca như cũ.
+Quán đã cài từ bản 1.0.x cần chạy `supabase/migrations/002_luong_co_dinh.sql` trong SQL Editor **trước khi** cập nhật app.
+
 ## Tài khoản và phân quyền
 
 - Chủ quán vào **Quản trị → Tài khoản → Thêm tài khoản**: nhập tên, email, mật khẩu ban đầu và tick các phần được phép thao tác.

@@ -44,8 +44,12 @@ create table if not exists public.employees (
   shifts text[] not null default '{}',   -- ca cố định
   off int[] not null default '{}',       -- ngày nghỉ trong tuần (0 = CN)
   active boolean not null default true,
+  salary bigint not null default 0,      -- lương cố định/tháng; 0 = tính theo ca
   updated_at timestamptz not null default now()
 );
+
+-- Nâng cấp từ bản cũ (migration 002)
+alter table public.employees add column if not exists salary bigint not null default 0;
 
 create table if not exists public.attendance (
   id text primary key,

@@ -297,7 +297,7 @@ background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(2
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const LOGO="logo.png";
-const APP_VERSION='1.0.1';
+const APP_VERSION='1.1.0';
 try{if(location.hash.startsWith('#sb=')){const c=JSON.parse(atob(decodeURIComponent(location.hash.slice(4))));if(c.url&&c.key){localStorage.setItem('sinotime.sb',JSON.stringify({url:c.url,key:c.key}));localStorage.removeItem('sinotime.auth');localStorage.removeItem('sinotime.cloud')}history.replaceState(null,'',location.pathname+'#tong-quan')}}catch(e){}
 const Store={
 cloudCfg(){try{const c=JSON.parse(localStorage.getItem('sinotime.sb')||'null');return c&&c.url&&c.key?c:null}catch(e){return null}},
@@ -434,6 +434,7 @@ const emp=id=>DB.emps.find(e=>e.id===id);
 const shift=id=>DB.shifts.find(s=>s.id===id);
 const shiftsSorted=()=>[...DB.shifts].sort((a,b)=>toMin(a.start)-toMin(b.start));
 const avatar=(e,cls='av')=>`<span class="${cls}" style="background:${esc(e?.color||'#888')}">${esc(initials(e?.name||'?'))}</span>`;
+const baseLbl=s=>s.fixed?'Lương cố định tháng':'Lương ca';
 const isPlanned=(e,sid,ds)=>e.active!==false&&e.shifts.includes(sid)&&!e.off.includes(pd(ds).getDay());
 const recLine=r=>{const otMul=Number(DB.settings.otMul)||1;
 const base=r.mins/60*r.rate,early=r.earlyMin/60*r.rate,ot=r.otMin/60*r.rate*otMul;return{base,early,ot,total:base-early+ot,mins:r.mins-r.earlyMin+r.otMin}};
@@ -442,6 +443,7 @@ const recs=DB.att.filter(r=>r.empId===empId&&r.date.startsWith(ym));
 const work=recs.filter(r=>r.status==='work').sort((a,b)=>a.date.localeCompare(b.date)||toMin(shift(a.shiftId)?.start||'0:0')-toMin(shift(b.shiftId)?.start||'0:0'));
 let base=0,early=0,ot=0,mins=0,earlyMin=0,otMin=0;
 for(const r of work){const l=recLine(r);base+=l.base;early+=l.early;ot+=l.ot;mins+=l.mins;earlyMin+=r.earlyMin;otMin+=r.otMin}
+const fixed=(emp(empId)?.salary||0)>0;if(fixed){base=emp(empId).salary;early=ot=earlyMin=otMin=0}
 const daysWorked=[...new Set(work.map(r=>r.date))];
 const absent=recs.filter(r=>r.status==='absent');
 const advs=DB.adv.filter(a=>a.empId===empId&&a.date.startsWith(ym)).sort((a,b)=>a.date.localeCompare(b.date));
@@ -449,7 +451,7 @@ const advTotal=advs.reduce((s,a)=>s+a.amount,0);
 const t=today();const lastDay=ym===t.slice(0,7)?Number(t.slice(8)):(ym<t.slice(0,7)?dim(ym):0);
 const offDays=[];for(let d=1;d<=lastDay;d++){const ds=`${ym}-${pad(d)}`;if(ds===t&&!recs.some(r=>r.date===ds))continue;if(!daysWorked.includes(ds))offDays.push(ds)}
 const gross=base-early+ot;
-return{work,absent,advs,advTotal,base,early,ot,mins,earlyMin,otMin,gross,net:gross-advTotal,daysWorked,offDays};
+return{fixed,work,absent,advs,advTotal,base,early,ot,mins,earlyMin,otMin,gross,net:gross-advTotal,daysWorked,offDays};
 }
 function currentShift(){const n=nowMin();
 for(const s of shiftsSorted()){const a=toMin(s.start),b=a+shiftMins(s);if((n>=a&&n<b)||(n+1440>=a&&n+1440<b))return s}return null}
@@ -627,13 +629,13 @@ ${kpi('Tạm ứng',kmoney(T.advTotal||0),'Trừ vào lương','wallet')}
 <div class="card"><div class="hd"><h2>Bảng lương</h2>${monthNav('month',ym)}<span class="grow"></span><button class="btn pri" data-act="xlsall">${ic('down',16)} Xuất Excel</button></div>
 <div class="tw"><table><thead><tr><th>Nhân viên</th><th class="r">Số ca</th><th class="r">Ngày công</th><th class="r">Giờ công</th><th class="r">Lương ca</th><th class="r">Về sớm</th><th class="r">Tăng ca</th><th class="r">Tạm ứng</th><th class="r">Thực lãnh</th><th></th></tr></thead>
 <tbody>${rows.map(({e,s})=>`<tr><td><div class="who">${avatar(e)}<div><b>${esc(e.name)}</b></div></div></td>
-<td class="r">${s.work.length}</td><td class="r">${s.daysWorked.length}</td><td class="r">${hrs(s.mins)}</td><td class="r">${money(s.base)}</td>
+<td class="r">${s.work.length}</td><td class="r">${s.daysWorked.length}</td><td class="r">${hrs(s.mins)}</td><td class="r">${money(s.base)}${s.fixed?'<br><small class="muted">cố định tháng</small>':''}</td>
 <td class="r ${s.early?'neg':''}">${s.early?'−'+money(s.early)+`<br><small class="muted">${s.earlyMin} phút</small>`:'–'}</td>
 <td class="r ${s.ot?'pos':''}">${s.ot?'+'+money(s.ot)+`<br><small class="muted">${s.otMin} phút</small>`:'–'}</td>
 <td class="r ${s.advTotal?'neg':''}">${s.advTotal?'−'+money(s.advTotal)+`<br><small class="muted">${s.advs.length} lần</small>`:'–'}</td>
 <td class="r"><b>${money(s.net)}</b></td><td><button class="btn sm" data-act="slip" data-id="${e.id}">${ic('slip',15)} Phiếu</button></td></tr>`).join('')}</tbody>
 <tfoot><tr><td>Tổng cộng</td><td class="r">${T.n||0}</td><td></td><td class="r">${hrs(T.mins||0)}</td><td class="r">${money(T.base||0)}</td><td class="r neg">−${money(T.early||0)}</td><td class="r pos">+${money(T.ot||0)}</td><td class="r neg">−${money(T.advTotal||0)}</td><td class="r">${money(T.net||0)}</td><td></td></tr></tfoot></table></div>
-<p class="muted" style="font-size:12.5px;margin:12px 0 0">Công thức: Σ (giờ ca × đơn giá) − phút về sớm × đơn giá/60 + phút tăng ca × đơn giá/60 × hệ số − tạm ứng = thực lãnh.</p>
+<p class="muted" style="font-size:12.5px;margin:12px 0 0">Công thức: Σ (giờ ca × đơn giá) − phút về sớm × đơn giá/60 + phút tăng ca × đơn giá/60 × hệ số − tạm ứng = thực lãnh. Nhân viên lương cố định: lương tháng − tạm ứng = thực lãnh.</p>
 </div>`;
 }
 function vEmp(){
@@ -651,7 +653,7 @@ ${[0,4,8,12].filter(v=>v<=mx).map(v=>`<line x1="0" x2="${W}" y1="${H-v/mx*H}" y2
 ${perDay.map((h,i)=>h?`<rect x="${i*bw+bw*.18}" y="${H-h/mx*H}" width="${bw*.64}" height="${h/mx*H}" rx="3" fill="var(--accent)"/>`:'').join('')}
 ${perDay.map((_,i)=>(i%5===0||i===n-1)?`<text x="${i*bw+bw/2}" y="${H+15}" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity=".55">${i+1}</text>`:'').join('')}</svg>`;
 return `<div class="tabs">${list.map(x=>`<button class="tab${x.id===e.id?' on':''}" data-act="pickemp" data-id="${x.id}">${avatar(x)}${esc(x.name)}</button>`).join('')}</div>
-<div class="card"><div class="row"><div class="who">${avatar(e)}<div><h2 style="font-size:20px">${esc(e.name)}</h2><span class="muted">${esc(e.phone||'')} · ${e.shifts.map(id=>shift(id)?.name).filter(Boolean).join(', ')||'Chưa xếp ca'} · Nghỉ ${e.off.map(w=>WD[w]).join(', ')||'–'}</span></div></div><span style="flex:1"></span>${monthNav('month',ym)}<button class="btn" data-act="slip" data-id="${e.id}">${ic('slip',16)} Phiếu lương</button></div></div>
+<div class="card"><div class="row"><div class="who">${avatar(e)}<div><h2 style="font-size:20px">${esc(e.name)}</h2><span class="muted">${esc(e.phone||'')} · ${e.salary?'Lương cố định '+money(e.salary)+'/tháng · ':''}${e.shifts.map(id=>shift(id)?.name).filter(Boolean).join(', ')||'Chưa xếp ca'} · Nghỉ ${e.off.map(w=>WD[w]).join(', ')||'–'}</span></div></div><span style="flex:1"></span>${monthNav('month',ym)}<button class="btn" data-act="slip" data-id="${e.id}">${ic('slip',16)} Phiếu lương</button></div></div>
 <div class="grid g-kpi">
 ${kpi('Còn được lĩnh',money(s.net),'Tạm tính đến '+(ym===thisYM()?'hôm nay':'cuối tháng'),'money',true)}
 ${kpi('Giờ làm',hrs(s.mins),`${s.work.length} ca · ${s.daysWorked.length} ngày công`,'clock')}
@@ -663,9 +665,9 @@ ${kpi('Tạm ứng',s.advs.length+' lần',money(s.advTotal),'wallet')}
 <div class="grid" style="align-content:start">
 <div class="card"><div class="hd"><h2>Tạm ứng trong tháng</h2></div><div class="list">${s.advs.map(a=>`<div class="li"><div class="grow"><b>${WD[pd(a.date).getDay()]} ${dmyy(a.date)}</b><small>${esc(a.note||'')}</small></div><b class="num">${money(a.amount)}</b></div>`).join('')||'<div class="empty">Không tạm ứng.</div>'}</div></div>
 <div class="card"><div class="hd"><h2>Tính lương tạm</h2></div><div class="sum num">
-<span>Lương ca (${hrs(s.work.reduce((a,r)=>a+r.mins,0))})</span><span>${money(s.base)}</span>
-<span>Về sớm (${s.earlyMin} phút)</span><span class="neg">−${money(s.early)}</span>
-<span>Tăng ca (${s.otMin} phút)</span><span class="pos">+${money(s.ot)}</span>
+<span>${s.fixed?baseLbl(s):`Lương ca (${hrs(s.work.reduce((a,r)=>a+r.mins,0))})`}</span><span>${money(s.base)}</span>
+${s.fixed?'':`<span>Về sớm (${s.earlyMin} phút)</span><span class="neg">−${money(s.early)}</span>
+<span>Tăng ca (${s.otMin} phút)</span><span class="pos">+${money(s.ot)}</span>`}
 <span>Tạm ứng (${s.advs.length} lần)</span><span class="neg">−${money(s.advTotal)}</span>
 <span class="t">Còn lĩnh</span><span class="t v">${money(s.net)}</span></div></div>
 </div>
@@ -678,7 +680,7 @@ const tab=UI.adminTab;
 const tabs=[['emps','Nhân viên'],['shifts','Ca làm việc'],['settings','Cài đặt'],['users','Tài khoản'],['cloud','Kết nối Supabase'],['theme','Giao diện'],['data','Dữ liệu']];
 let body='';
 if(tab==='emps')body=`<div class="card"><div class="hd"><h2>Nhân viên</h2><span class="grow"></span><button class="btn pri" data-act="editemp" data-id="">${ic('plus',16)} Thêm nhân viên</button></div>
-<div class="list">${emps(true).map(e=>`<div class="li" style="${e.active===false?'opacity:.55':''}">${avatar(e)}<div class="grow"><b>${esc(e.name)} ${e.active===false?'<span class="pill">Đã nghỉ việc</span>':''}</b><small>${esc(e.phone||'')} · Ca: ${e.shifts.map(id=>shift(id)?.name).filter(Boolean).join(', ')||'–'} · Nghỉ: ${e.off.map(w=>WD[w]).join(', ')||'–'}</small></div><button class="btn sm" data-act="editemp" data-id="${e.id}">${ic('edit',15)} Sửa</button></div>`).join('')||'<div class="empty">Chưa có nhân viên.</div>'}</div></div>`;
+<div class="list">${emps(true).map(e=>`<div class="li" style="${e.active===false?'opacity:.55':''}">${avatar(e)}<div class="grow"><b>${esc(e.name)} ${e.active===false?'<span class="pill">Đã nghỉ việc</span>':''}</b><small>${esc(e.phone||'')} · ${e.salary?'Lương tháng: '+money(e.salary)+' · ':''}Ca: ${e.shifts.map(id=>shift(id)?.name).filter(Boolean).join(', ')||'–'} · Nghỉ: ${e.off.map(w=>WD[w]).join(', ')||'–'}</small></div><button class="btn sm" data-act="editemp" data-id="${e.id}">${ic('edit',15)} Sửa</button></div>`).join('')||'<div class="empty">Chưa có nhân viên.</div>'}</div></div>`;
 if(tab==='shifts')body=`<div class="card"><div class="hd"><h2>Ca làm việc</h2><span class="grow"></span><button class="btn pri" data-act="addshift">${ic('plus',16)} Thêm ca</button></div>
 <div class="grid" style="gap:10px">${shiftsSorted().map(s=>`<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));align-items:end;padding:12px;border-radius:16px;background:color-mix(in srgb,var(--ink) 4%,transparent)">
 <label class="f">Tên ca<input class="in" data-act="shf" data-id="${s.id}" data-k="name" value="${esc(s.name)}"></label>
@@ -712,8 +714,8 @@ const SB_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd
 const MAP={
 shifts:{t:'shifts',to:s=>({id:s.id,name:s.name,start_time:s.start,end_time:s.end,rate:Math.round(s.rate)}),
 from:r=>({id:r.id,name:r.name,start:r.start_time,end:r.end_time,rate:r.rate})},
-emps:{t:'employees',to:e=>({id:e.id,name:e.name,phone:e.phone||null,color:e.color||null,shifts:e.shifts||[],off:e.off||[],active:e.active!==false}),
-from:r=>({id:r.id,name:r.name,phone:r.phone||'',color:r.color||'#888888',shifts:r.shifts||[],off:r.off||[],active:r.active!==false})},
+emps:{t:'employees',to:e=>({id:e.id,name:e.name,phone:e.phone||null,color:e.color||null,shifts:e.shifts||[],off:e.off||[],active:e.active!==false,salary:Math.round(e.salary||0)}),
+from:r=>({id:r.id,name:r.name,phone:r.phone||'',color:r.color||'#888888',shifts:r.shifts||[],off:r.off||[],active:r.active!==false,salary:Number(r.salary)||0})},
 att:{t:'attendance',to:a=>({id:a.id,date:a.date,emp_id:a.empId,shift_id:a.shiftId,status:a.status,mins:a.mins|0,rate:Math.round(a.rate),early_min:a.earlyMin|0,ot_min:a.otMin|0,note:a.note||null}),
 from:r=>({id:r.id,date:r.date,empId:r.emp_id,shiftId:r.shift_id,status:r.status,mins:r.mins,rate:r.rate,earlyMin:r.early_min,otMin:r.ot_min,note:r.note||''})},
 adv:{t:'advances',to:a=>({id:a.id,emp_id:a.empId,date:a.date,amount:Math.round(a.amount),note:a.note||null}),
@@ -779,7 +781,9 @@ this.busy=true;this.again=false;const now=snapOf(DB);
 try{
 if(now.settings!==this.snap.settings){const{error}=await this.sb.from('settings').upsert({id:1,shop:DB.settings.shop,ot_mul:Number(DB.settings.otMul)||1});if(error)throw error}
 for(const k of UPS){const up=[];for(const[id,j]of now[k])if(this.snap[k].get(id)!==j)up.push(JSON.parse(j));
-for(let i=0;i<up.length;i+=500){const{error}=await this.sb.from(MAP[k].t).upsert(up.slice(i,i+500));if(error)throw error}}
+for(let i=0;i<up.length;i+=500){let ch=up.slice(i,i+500);let{error}=await this.sb.from(MAP[k].t).upsert(ch);
+if(error&&k==='emps'&&/salary/.test(error.message||'')){({error}=await this.sb.from(MAP[k].t).upsert(ch.map(({salary,...r})=>r)));if(!error)toast('Lương cố định chưa lưu lên Supabase: cần chạy migrations/002_luong_co_dinh.sql')}
+if(error)throw error}}
 for(const k of DELS){const del=[...this.snap[k].keys()].filter(id=>!now[k].has(id));
 for(let i=0;i<del.length;i+=200){const{error}=await this.sb.from(MAP[k].t).delete().in('id',del.slice(i,i+200));if(error)throw error}}
 this.snap=now;this.pending=false;this.err='';this.last=new Date();
@@ -942,7 +946,8 @@ const sc=sheet(`${sheetHd(id?'Sửa nhân viên':'Thêm nhân viên')}
 <form id="empf" class="grid" style="gap:14px">
 <div class="fgrid"><label class="f">Họ tên<input class="in" id="ef-name" value="${esc(e.name)}" required></label>
 <label class="f">Số điện thoại<input class="in" id="ef-phone" value="${esc(e.phone||'')}" inputmode="tel"></label>
-<label class="f">Màu nhận diện<input class="in" type="color" id="ef-color" value="${esc(e.color)}" style="height:44px;padding:4px"></label></div>
+<label class="f">Màu nhận diện<input class="in" type="color" id="ef-color" value="${esc(e.color)}" style="height:44px;padding:4px"></label>
+<label class="f">Lương cố định/tháng (đ)<input class="in num" id="ef-salary" inputmode="numeric" value="${e.salary?nf.format(e.salary):''}" placeholder="Để trống nếu tính theo ca"></label></div>
 <div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted)">Ca cố định<div class="row">${shiftsSorted().map(s=>`<label class="pill" style="cursor:pointer"><input type="checkbox" name="ef-s" value="${s.id}" ${e.shifts.includes(s.id)?'checked':''}> ${esc(s.name)} ${s.start}–${s.end}</label>`).join('')}</div></div>
 <div style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted)">Ngày nghỉ cố định trong tuần<div class="row">${[1,2,3,4,5,6,0].map(w=>`<label class="pill" style="cursor:pointer"><input type="checkbox" name="ef-o" value="${w}" ${e.off.includes(w)?'checked':''}> ${WD[w]}</label>`).join('')}</div></div>
 <label class="row" style="gap:12px;font-weight:600"><span class="ios"><input type="checkbox" id="ef-active" ${e.active!==false?'checked':''}><span></span></span>Đang làm việc</label>
@@ -951,7 +956,7 @@ ${id?'<p class="muted" style="font-size:12px;margin:0">Xóa sẽ xóa luôn ch�
 </form>`);
 sc.querySelector('#empf').addEventListener('submit',ev=>{ev.preventDefault();
 const d={name:sc.querySelector('#ef-name').value.trim(),phone:sc.querySelector('#ef-phone').value.trim(),color:sc.querySelector('#ef-color').value,
-shifts:[...sc.querySelectorAll('[name=ef-s]:checked')].map(x=>x.value),off:[...sc.querySelectorAll('[name=ef-o]:checked')].map(x=>+x.value),active:sc.querySelector('#ef-active').checked};
+shifts:[...sc.querySelectorAll('[name=ef-s]:checked')].map(x=>x.value),off:[...sc.querySelectorAll('[name=ef-o]:checked')].map(x=>+x.value),active:sc.querySelector('#ef-active').checked,salary:Number(sc.querySelector('#ef-salary').value.replace(/\D/g,''))||0};
 if(!d.name)return;if(id)Object.assign(e,d);else DB.emps.push({id:uid(),...d});save();sc.remove();render();toast('Đã lưu '+d.name)});
 const del=sc.querySelector('#ef-del');if(del)armed(del,()=>{DB.emps=DB.emps.filter(x=>x.id!==id);DB.att=DB.att.filter(r=>r.empId!==id);DB.adv=DB.adv.filter(a=>a.empId!==id);save();sc.remove();render();toast('Đã xóa nhân viên')});
 }
@@ -961,23 +966,23 @@ function slipLines(e,ym){const s=summary(e.id,ym);
 return s.work.map(r=>{const sh=shift(r.shiftId);const l=recLine(r);return{r,sh,l,note:r.note||''}})}
 function slipEvents(e,ym){const s=summary(e.id,ym);const ev=[];
 for(const r of s.absent)ev.push({r,sh:shift(r.shiftId),txt:'Vắng'+(r.note?' ('+r.note+')':''),amt:null,k:'abs'});
-for(const r of s.work){const l=recLine(r);
+if(!s.fixed)for(const r of s.work){const l=recLine(r);
 if(r.earlyMin)ev.push({r,sh:shift(r.shiftId),txt:`Về sớm/đi trễ ${r.earlyMin}p`,amt:-l.early,k:'neg'});
 if(r.otMin)ev.push({r,sh:shift(r.shiftId),txt:`Tăng ca ${r.otMin}p`,amt:l.ot,k:'pos'})}
 return ev.sort((a,b)=>a.r.date<b.r.date?-1:a.r.date>b.r.date?1:0)}
 function openSlip(id){
 const e=emp(id);const ym=UI.month;const s=summary(id,ym);const evs=slipEvents(e,ym);
 sheet(`${sheetHd('Phiếu lương')}
-<div class="slip-hd"><span class="lg"><img src="${LOGO}" alt=""></span><div style="flex:1"><div class="eyebrow">${esc(DB.settings.shop)} · ${ymLabel(ym)}</div><h3 style="font-size:20px">${esc(e.name)}</h3><span class="muted">${s.work.length} ca · ${s.daysWorked.length} ngày công · ${hrs(s.mins)}</span></div>${monthNav('month',ym)}</div>
+<div class="slip-hd"><span class="lg"><img src="${LOGO}" alt=""></span><div style="flex:1"><div class="eyebrow">${esc(DB.settings.shop)} · ${ymLabel(ym)}</div><h3 style="font-size:20px">${esc(e.name)}</h3><span class="muted">${s.fixed?baseLbl(s)+' · ':''}${s.work.length} ca · ${s.daysWorked.length} ngày công · ${hrs(s.mins)}</span></div>${monthNav('month',ym)}</div>
 <p style="margin:12px 0 6px;font-weight:700">Ngày nghỉ & tăng/giảm giờ</p>
 <div class="tw"><table><thead><tr><th>Ngày</th><th>Ca</th><th>Nội dung</th><th class="r">Tiền</th></tr></thead><tbody>
-${evs.map(x=>`<tr><td>${WD[pd(x.r.date).getDay()]} ${dmy(x.r.date)}</td><td>${esc(x.sh?.name||'')}</td><td class="${x.k==='abs'?'neg':''}">${esc(x.txt)}</td><td class="r ${x.k}">${x.amt==null?'–':(x.amt<0?'−':'+')+money(Math.abs(x.amt))}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Đi làm đủ tất cả các ca trong tháng.</td></tr>'}
+${evs.map(x=>`<tr><td>${WD[pd(x.r.date).getDay()]} ${dmy(x.r.date)}</td><td>${esc(x.sh?.name||'')}</td><td class="${x.k==='abs'?'neg':''}">${esc(x.txt)}</td><td class="r ${x.k}">${x.amt==null?'–':(x.amt<0?'−':'+')+money(Math.abs(x.amt))}</td></tr>`).join('')||`<tr><td colspan="4" class="empty">${s.fixed?'Không có ngày vắng được ghi nhận.':'Đi làm đủ tất cả các ca trong tháng.'}</td></tr>`}
 </tbody></table></div>
 ${s.advs.length?`<p style="margin:12px 0 4px;font-weight:700">Tạm ứng</p><div class="list">${s.advs.map(a=>`<div class="li"><div class="grow"><b>${dmyy(a.date)}</b><small>${esc(a.note||'')}</small></div><b class="num neg">−${money(a.amount)}</b></div>`).join('')}</div>`:''}
 <div class="sum num">
-<span>Lương ca</span><span>${money(s.base)}</span>
-<span>Trừ về sớm (${s.earlyMin} phút)</span><span class="neg">−${money(s.early)}</span>
-<span>Cộng tăng ca (${s.otMin} phút)</span><span class="pos">+${money(s.ot)}</span>
+<span>${baseLbl(s)}</span><span>${money(s.base)}</span>
+${s.fixed?'':`<span>Trừ về sớm (${s.earlyMin} phút)</span><span class="neg">−${money(s.early)}</span>
+<span>Cộng tăng ca (${s.otMin} phút)</span><span class="pos">+${money(s.ot)}</span>`}
 <span>Tạm ứng (${s.advs.length} lần)</span><span class="neg">−${money(s.advTotal)}</span>
 <span class="t">Thực lãnh</span><span class="t v">${money(s.net)}</span></div>
 <div class="row" style="margin-top:16px"><button class="btn pri" data-act="slipimg" data-id="${id}">${ic('image',16)} Tạo ảnh phiếu lương</button><button class="btn" data-act="xlsone" data-id="${id}">${ic('down',16)} Xuất Excel</button></div>`,true);
@@ -993,7 +998,7 @@ XLSX.writeFile(wb,filename);toast('Đã xuất '+filename);
 function sheetFrom(rows,widths){const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));return ws}
 function xlsAll(){
 const ym=UI.month;const wb=XLSX.utils.book_new();const es=emps(true);
-const sum=[[`BẢNG LƯƠNG ${ymLabel(ym).toUpperCase()} – ${DB.settings.shop}`],[],['STT','Nhân viên','Số ca','Ngày công','Giờ công','Lương ca','Phút về sớm','Trừ về sớm','Phút tăng ca','Cộng tăng ca','Tổng lương','Số lần ứng','Tạm ứng','Thực lãnh']];
+const sum=[[`BẢNG LƯƠNG ${ymLabel(ym).toUpperCase()} – ${DB.settings.shop}`],[],['STT','Nhân viên','Số ca','Ngày công','Giờ công','Lương ca / cố định','Phút về sớm','Trừ về sớm','Phút tăng ca','Cộng tăng ca','Tổng lương','Số lần ứng','Tạm ứng','Thực lãnh']];
 const det=[['Ngày','Thứ','Nhân viên','Ca','Giờ ca','Đơn giá','Thành tiền ca','Về sớm (phút)','Trừ','Tăng ca (phút)','Cộng','Thực tính','Đổi ca / Ghi chú']];
 const adv=[['Ngày','Nhân viên','Số tiền','Ghi chú']];let i=0;const T=[0,0,0,0,0,0,0,0,0,0,0];
 for(const e of es){const s=summary(e.id,ym);if(e.active===false&&!s.work.length&&!s.advs.length)continue;
@@ -1014,7 +1019,7 @@ const rows=[[`PHIẾU LƯƠNG ${ymLabel(ym).toUpperCase()}`],[DB.settings.shop],
 ['Ngày','Ca','Giờ','Đơn giá','Về sớm (phút)','Tăng ca (phút)','Thành tiền','Ghi chú']];
 for(const x of slipLines(e,ym))rows.push([`${WD[pd(x.r.date).getDay()]} ${dmyy(x.r.date)}`,x.sh?.name||'',x.r.mins/60,x.r.rate,x.r.earlyMin,x.r.otMin,Math.round(x.l.total),x.note]);
 rows.push([]);if(s.advs.length){rows.push(['TẠM ỨNG']);for(const a of s.advs)rows.push([dmyy(a.date),'','','','','',-a.amount,a.note||'']);rows.push([])}
-rows.push(['Lương ca','','','','','',Math.round(s.base)],['Trừ về sớm',`${s.earlyMin} phút`,'','','','',-Math.round(s.early)],['Cộng tăng ca',`${s.otMin} phút`,'','','','',Math.round(s.ot)],['Tạm ứng',`${s.advs.length} lần`,'','','','',-s.advTotal],['THỰC LÃNH','','','','','',Math.round(s.net)],[],['Người nhận ký','','','','Quản lý ký']);
+rows.push([baseLbl(s),'','','','','',Math.round(s.base)],['Trừ về sớm',`${s.earlyMin} phút`,'','','','',-Math.round(s.early)],['Cộng tăng ca',`${s.otMin} phút`,'','','','',Math.round(s.ot)],['Tạm ứng',`${s.advs.length} lần`,'','','','',-s.advTotal],['THỰC LÃNH','','','','','',Math.round(s.net)],[],['Người nhận ký','','','','Quản lý ký']);
 XLSX.utils.book_append_sheet(wb,sheetFrom(rows,[16,10,8,10,13,13,14,28]),'Phiếu lương');
 saveBook(wb,`PhieuLuong_${e.name.replace(/\s+/g,'')}_${ym}.xlsx`);
 }
@@ -1027,7 +1032,7 @@ const F='"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 const W=540,PAD=24,RH=27;const S=2;
 const tableH=34+(evs.length?evs.length*RH:34);
 const advH=s.advs.length?(40+s.advs.length*RH):0;
-const H=150+92+120+150+tableH+advH+90;
+const cut=s.fixed?54:0;const H=150+92+120+150-cut+tableH+advH+90;
 const c=document.createElement('canvas');c.width=W*S;c.height=H*S;const x=c.getContext('2d');x.scale(S,S);
 const rr=(X,Y,w,h,r,fill)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();x.fillStyle=fill;x.fill()};
 const T=(t,X,Y,o={})=>{x.font=`${o.w||400} ${o.s||13}px ${F}`;x.fillStyle=o.c||p.ink;x.textAlign=o.a||'left';x.textBaseline='alphabetic';
@@ -1046,7 +1051,7 @@ T(DB.settings.shop+' · Lộc Ninh, Bạc Liêu',130,112,{s:11.5,c:p.sideInk});
 let y=150+20;
 x.beginPath();x.arc(PAD+22,y+24,22,0,7);x.fillStyle=e.color;x.fill();T(initials(e.name),PAD+22,y+29,{w:800,s:14,c:'#fff',a:'center'});
 T(e.name,PAD+56,y+20,{w:800,s:19,max:W-PAD*2-60});
-T(`${s.work.length} ca  ·  ${s.daysWorked.length} ngày công  ·  ${hrs(s.mins)}`,PAD+56,y+42,{s:12.5,c:p.muted});
+T(s.fixed?`${baseLbl(s)}  ·  ${money(s.base)}`:`${s.work.length} ca  ·  ${s.daysWorked.length} ngày công  ·  ${hrs(s.mins)}`,PAD+56,y+42,{s:12.5,c:p.muted});
 y+=72;
 // ô thực lãnh
 rr(PAD,y,W-PAD*2,100,22,'#fff');
@@ -1056,19 +1061,19 @@ T(money(s.net),PAD+20,y+76,{w:800,s:36,c:p.accent});
 T('Tính đến '+(ym===thisYM()?dmyy(today()):'cuối tháng'),W-PAD-20,y+32,{s:11.5,c:p.muted,a:'right'});
 y+=120;
 // bảng tính
-rr(PAD,y,W-PAD*2,132,22,'#fff');
-const rows=[['Lương ca ('+hrs(s.work.reduce((a,r)=>a+r.mins,0))+')',money(s.base),p.ink],
+rr(PAD,y,W-PAD*2,132-cut,22,'#fff');
+const rows=s.fixed?[[baseLbl(s),money(s.base),p.ink],['Tạm ứng ('+s.advs.length+' lần)','−'+money(s.advTotal),'#C0392B']]:[['Lương ca ('+hrs(s.work.reduce((a,r)=>a+r.mins,0))+')',money(s.base),p.ink],
 ['Trừ về sớm ('+s.earlyMin+' phút)','−'+money(s.early),'#C0392B'],
 ['Cộng tăng ca ('+s.otMin+' phút)','+'+money(s.ot),'#1F8A5B'],
 ['Tạm ứng ('+s.advs.length+' lần)','−'+money(s.advTotal),'#C0392B']];
 rows.forEach((r,i)=>{T(r[0],PAD+20,y+30+i*27,{s:13.5});T(r[1],W-PAD-20,y+30+i*27,{w:700,s:13.5,c:r[2],a:'right'})});
-y+=150;
+y+=150-cut;
 // chi tiết ca
 rr(PAD,y,W-PAD*2,tableH+advH+8,22,'#fff');
 const cx=[PAD+18,PAD+108,PAD+176,PAD+212,W-PAD-18];
 T('NGÀY NGHỈ & TĂNG/GIẢM GIỜ',cx[0],y+24,{w:700,s:10.5,c:p.muted});T('TIỀN',cx[4],y+24,{w:700,s:10.5,c:p.muted,a:'right'});
 let ty=y+34;
-if(!evs.length){T('Đi làm đủ tất cả các ca trong tháng.',cx[0],ty+21,{s:12.5,c:'#1F8A5B',w:600});ty+=34}
+if(!evs.length){T(s.fixed?'Không có ngày vắng được ghi nhận.':'Đi làm đủ tất cả các ca trong tháng.',cx[0],ty+21,{s:12.5,c:'#1F8A5B',w:600});ty+=34}
 evs.forEach((l,i)=>{if(i%2===0){x.fillStyle=p.bg;x.globalAlpha=.55;x.fillRect(PAD+8,ty,W-PAD*2-16,RH);x.globalAlpha=1}
 const b=ty+18,col=l.k==='abs'||l.k==='neg'?'#C0392B':'#1F8A5B';T(`${WD[pd(l.r.date).getDay()]} ${dmy(l.r.date)}`,cx[0],b,{s:12.5});T(l.sh?.name||'',cx[1],b,{s:12.5});
 T(l.txt,cx[2],b,{s:12,c:col,max:cx[4]-cx[2]-90});T(l.amt==null?'–':(l.amt<0?'−':'+')+nf.format(Math.round(Math.abs(l.amt))),cx[4],b,{w:600,s:12.5,c:l.amt==null?p.muted:col,a:'right'});ty+=RH});
