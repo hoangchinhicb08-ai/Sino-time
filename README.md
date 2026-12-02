@@ -1,6 +1,8 @@
 # SinoTime – App chấm công SINO Coffee
 
 App web cài được như ứng dụng (PWA): chấm công theo ca, ± phút về sớm/tăng ca, tạm ứng, bảng lương, phiếu lương dạng ảnh, xuất Excel, tài khoản và phân quyền.
+
+Phiên bản hiện tại: **1.1.0** (lương cố định theo tháng).
 Không cần bước build: đưa thư mục này lên bất kỳ hosting tĩnh nào có HTTPS (Vercel, Netlify, GitHub Pages) là chạy.
 
 ## Các tệp
