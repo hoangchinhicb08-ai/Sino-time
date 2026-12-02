@@ -33,6 +33,8 @@ Khi chưa kết nối Supabase, app vẫn chạy với dữ liệu lưu trên ch
 - Quyền được kiểm tra ở cả app lẫn máy chủ Supabase (Row Level Security), nên không thể vượt quyền bằng cách sửa mã trên trình duyệt.
 - Nếu Supabase đang bật "Confirm email" (mặc định), người mới phải bấm link xác nhận trong email trước khi đăng nhập.
   Muốn đăng nhập ngay: Supabase → Authentication → Sign In / Providers → Email → tắt **Confirm email**.
+- Nếu giữ Confirm email: Supabase → Authentication → **URL Configuration** → đặt **Site URL** = link Vercel của quán và thêm `https://<link>/**` vào **Redirect URLs**.
+  Không thì link xác nhận trong email sẽ mở `localhost` và báo không kết nối được máy chủ.
 
 ## Bảo trì và nâng cấp sau bàn giao
 
