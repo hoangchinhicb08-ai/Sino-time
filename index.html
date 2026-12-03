@@ -116,7 +116,7 @@ tfoot td{font-weight:800;border-top:2px solid color-mix(in srgb,var(--ink) 18%,t
 .who{display:flex;align-items:center;gap:10px}
 .who b{font-weight:600}
 .att{display:grid;gap:8px}
-.att-row{display:grid;grid-template-columns:minmax(110px,1.2fr) minmax(0,2fr) 80px 64px;gap:8px;align-items:center}
+.att-row{display:grid;grid-template-columns:minmax(110px,1.2fr) minmax(0,2fr) 96px 64px;gap:8px;align-items:center}
 .cells{display:flex;gap:8px;min-width:0}.cells .cell{flex:1;min-width:0}
 .cell .tm{font-size:9.5px;font-weight:500;opacity:.75}
 .adj{height:52px;border-radius:16px;text-align:center;width:100%;min-width:0;font:inherit;font-weight:700;font-size:15px;color:var(--ink);border:1.5px solid color-mix(in srgb,var(--ink) 12%,transparent);background:var(--card,transparent);outline:none;-moz-appearance:textfield}
@@ -125,6 +125,9 @@ tfoot td{font-weight:800;border-top:2px solid color-mix(in srgb,var(--ink) 18%,t
 .adj.up{color:var(--good);border-color:color-mix(in srgb,var(--good) 55%,transparent);background:color-mix(in srgb,var(--good) 10%,transparent)}
 .adj.down{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,transparent);background:color-mix(in srgb,var(--bad) 10%,transparent)}
 .adj:disabled{opacity:.4;cursor:not-allowed}
+.adjw{position:relative;display:block;min-width:0}.adjw .adj{padding-left:30px}
+.sgn{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:10px;border:0;padding:0;font:inherit;font-weight:800;font-size:16px;line-height:1;cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent);touch-action:manipulation}
+.sgn.neg{color:#fff;background:var(--bad)}.sgn:disabled{opacity:.35;cursor:not-allowed}
 .adj::placeholder{font-size:11px;font-weight:500;color:var(--muted)}
 .att-row.h{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 .att-row.h div{text-align:center} .att-row.h div:first-child{text-align:left}
@@ -232,7 +235,7 @@ background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(2
 .bnav a.on svg{background:var(--soft);border-radius:10px}
 .bnav svg{padding:3px;width:30px;height:26px}
 .mob-logo{display:grid!important}
-.att-row{grid-template-columns:minmax(80px,1fr) minmax(0,1.5fr) 58px 48px;gap:6px}
+.att-row{grid-template-columns:minmax(72px,1fr) minmax(0,1.4fr) 80px 46px;gap:6px} .adjw .adj{padding-left:28px;padding-right:2px} .sgn{left:3px;width:24px;height:30px}
 .cells{gap:6px} .cell .tm{display:none} .adj{font-size:14px}
 .att-name .av{display:none}
 .kpi .v{font-size:20px}
@@ -297,7 +300,7 @@ background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(2
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const LOGO="logo.png";
-const APP_VERSION='1.2.1';
+const APP_VERSION='1.2.2';
 try{if(location.hash.startsWith('#sb=')){const c=JSON.parse(atob(decodeURIComponent(location.hash.slice(4))));if(c.url&&c.key){localStorage.setItem('sinotime.sb',JSON.stringify({url:c.url,key:c.key}));localStorage.removeItem('sinotime.auth');localStorage.removeItem('sinotime.cloud')}history.replaceState(null,'',location.pathname+'#tong-quan')}}catch(e){}
 const Store={
 cloudCfg(){try{const c=JSON.parse(localStorage.getItem('sinotime.sb')||'null');return c&&c.url&&c.key?c:null}catch(e){return null}},
@@ -557,7 +560,7 @@ if(r?.status==='work'){cls+=' on';inner=`${ic('check',16)}<span class="tag">${es
 else if(r?.status==='absent'){cls+=' abs';inner=`${ic('x',14)}<span class="tag">Vắng ${esc(s.name)}</span>`}
 else{if(pl)cls+=' plan';inner=`<span class="tag">${esc(s.name)}</span><span class="tm">${s.start}–${s.end}</span>`}
 return `<button class="${cls}" data-act="cell" data-e="${e.id}" data-s="${s.id}" aria-label="${esc(e.name)} ${esc(s.name)}">${inner}</button>`}).join('')}</div>
-<input class="adj num${adj>0?' up':adj<0?' down':''}" type="number" step="5" inputmode="numeric" data-act="adj" data-e="${e.id}" value="${adj||''}" placeholder="±phút" ${work.length?'':'disabled'} aria-label="Tăng giảm phút làm của ${esc(e.name)}">
+<span class="adjw"><button type="button" class="sgn${adj<0?' neg':''}" data-act="adjsign" data-e="${e.id}" ${work.length?'':'disabled'} aria-label="Đổi dấu cộng/trừ" title="Đổi dấu: âm = về sớm, dương = tăng ca">${adj<0?'−':'+'}</button><input class="adj num${adj>0?' up':adj<0?' down':''}" type="number" step="5" inputmode="numeric" data-act="adj" data-e="${e.id}" value="${adj?Math.abs(adj):''}" data-neg="${adj<0?1:''}" placeholder="phút" ${work.length?'':'disabled'} aria-label="Tăng giảm phút làm của ${esc(e.name)}"></span>
 <button class="absbtn${allAbs?' on':''}" data-act="absent" data-e="${e.id}">Vắng</button></div>`}).join('');
 const dayRecs=DB.att.filter(r=>r.date===ds&&r.status==='work');
 const dayCost=dayRecs.reduce((a,r)=>a+recLine(r).total,0);
@@ -571,7 +574,7 @@ ${ds!==today()?`<button class="btn sm" data-act="dtoday">Hôm nay</button>`:''}<
 <div class="row" style="margin-bottom:12px"><span class="pill">${WDL[d.getDay()]}</span><span class="pill good">${dayRecs.length} lượt đi làm</span><span class="pill">${money(dayCost)} chi phí ca</span></div>
 <div class="att"><div class="att-row h"><div>Nhân viên</div><div>Ca làm</div><div>± Phút</div><div>Vắng</div></div>${rows||'<div class="empty">Chưa có nhân viên. Thêm ở Quản trị.</div>'}</div>
 <div class="legend" style="margin-top:16px"><span><i style="background:var(--accent)"></i>Đã đi làm (bấm lần nữa để bỏ chấm)</span><span><i style="border:1.5px dashed var(--accent)"></i>Có lịch, chưa chấm</span><span><i style="background:color-mix(in srgb,var(--bad) 20%,transparent)"></i>Vắng</span></div>
-<p class="muted" style="font-size:12.5px;margin:10px 0 0">Ô <b>± Phút</b>: nhập số âm khi về sớm hoặc đi trễ (ví dụ <b>-20</b>), số dương khi tăng ca (ví dụ <b>30</b>). Tiền được tính theo đơn giá của ca.</p>
+<p class="muted" style="font-size:12.5px;margin:10px 0 0">Ô <b>± Phút</b>: nhập số phút, rồi bấm nút bên trái ô để chọn <b>−</b> (về sớm, đi trễ) hoặc <b>+</b> (tăng ca). Tiền được tính theo đơn giá của ca.</p>
 </div>`;
 }
 function vShifts(){
@@ -871,7 +874,7 @@ const PERMS=[['pay','Xem lương & báo cáo','Thấy các tab Tổng quan, Bả
 const myPerms=()=>!Cloud.on()?PERMS.map(p=>p[0]):Cloud.me?.role==='owner'?PERMS.map(p=>p[0]):(Cloud.me?.perms||[]);
 const can=p=>!p||myPerms().includes(p);
 const permName=p=>PERMS.find(x=>x[0]===p)?.[1]||p;
-const ACT_PERM={cell:'att',absent:'att',fillplan:'att',adj:'att',advq:'adv',deladv:'adv',editemp:'emps',addshift:'shifts',delshift:'shifts',shf:'shifts',
+const ACT_PERM={cell:'att',absent:'att',fillplan:'att',adj:'att',adjsign:'att',advq:'adv',deladv:'adv',editemp:'emps',addshift:'shifts',delshift:'shifts',shf:'shifts',
 set:'settings',wipe:'settings',reseed:'settings',restore:'settings',adduser:'users',edituser:'users'};
 const VIEW_PERM={'cham-cong':'att','tam-ung':'adv'},TAB_PERM={emps:'emps',shifts:'shifts',settings:'settings',data:'settings',users:'users'};
 function denyMsg(p){toast('Bạn chỉ được xem phần này. Cần quyền "'+permName(p)+'".')}
@@ -915,7 +918,7 @@ const TOUR=[
 {v:'cham-cong',s:'#attdate',t:'Chọn ngày',p:'Mặc định là hôm nay. Dùng hai mũi tên để lùi hoặc tới từng ngày.'},
 {v:'cham-cong',s:'[data-act=fillplan]',t:'Chấm theo lịch',p:'Một chạm là chấm đủ các ca cố định hôm nay theo lịch đã gán cho từng người.'},
 {v:'cham-cong',s:'.att-row:not(.h) .cells',t:'Bấm vào ca để chấm',p:'Mỗi nhân viên chỉ hiện ca cố định của mình. Bấm một lần là chấm đi làm, bấm lần nữa để bỏ chấm.'},
-{v:'cham-cong',s:'.att-row:not(.h) .adj',t:'Ô ± Phút',p:'Về sớm hoặc đi trễ: nhập số âm, ví dụ -20. Tăng ca: nhập số dương, ví dụ 30. Tiền tự cộng hoặc trừ theo đơn giá ca.'},
+{v:'cham-cong',s:'.att-row:not(.h) .adj',t:'Ô ± Phút',p:'Nhập số phút. Bấm nút + / − bên trái ô để chọn: − là về sớm hoặc đi trễ, + là tăng ca. Tiền tự cộng hoặc trừ theo đơn giá ca.'},
 {v:'cham-cong',s:'.att-row:not(.h) .absbtn',t:'Đánh dấu vắng',p:'Bấm "Vắng" khi nhân viên nghỉ cả ngày. Bấm lại để bỏ.'},
 {v:'tam-ung',s:'#advform',t:'Tạm ứng',p:'Chọn nhân viên và nhập số tiền ứng. Khoản ứng tự trừ vào lương của tháng đó.'},
 {v:'bang-luong',s:'[data-act=slip]',t:'Phiếu lương',p:'Mở phiếu lương từng người. Trong phiếu có nút tạo ảnh để gửi Zalo và nút xuất Excel.'},
@@ -1114,7 +1117,7 @@ sc.querySelector('#si-share')?.addEventListener('click',async()=>{try{await navi
 let tT;function toast(m){document.querySelector('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);clearTimeout(tT);tT=setTimeout(()=>t.remove(),2600)}
 document.addEventListener('click',ev=>{
 const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
-if(['shf','set','setdate','darkalt','adj'].includes(a))return;
+if(['shf','set','setdate','darkalt','adj','adjsign'].includes(a))return;
 const D=b.dataset;
 if(ACT_PERM[a]&&!can(ACT_PERM[a])){ev.preventDefault();denyMsg(ACT_PERM[a]);return}
 switch(a){
@@ -1169,12 +1172,17 @@ case 'wipe':if(armOnce(b)){DB={demo:false,settings:DB.settings,shifts:DB.shifts,
 case 'reseed':if(armOnce(b)){DB=seedDB();save();render();toast('Đã nạp lại dữ liệu mẫu')}break;
 }
 });
+document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('[data-act=adjsign]');if(!b||b.disabled)return;ev.preventDefault();
+if(!can('att')){denyMsg('att');return}
+const inp=b.parentElement.querySelector('.adj');const neg=!inp.dataset.neg;inp.dataset.neg=neg?1:'';b.classList.toggle('neg',neg);b.textContent=neg?'−':'+';
+inp.classList.toggle('down',neg&&!!inp.value);inp.classList.toggle('up',!neg&&!!inp.value);
+if(inp.value){let fired=false;inp.addEventListener('change',()=>fired=true,{once:true});if(document.activeElement===inp)inp.blur();if(!fired)inp.dispatchEvent(new Event('change',{bubbles:true}))}else{inp.placeholder=neg?'về sớm':'tăng ca';inp.focus()}});
 document.addEventListener('change',ev=>{
 const t=ev.target;const a=t.dataset?.act;
 if(ACT_PERM[a]&&!can(ACT_PERM[a])){denyMsg(ACT_PERM[a]);render();return}
 if(t.id==='darksw'||a==='darkalt'){UI.mode=t.checked?'dark':'light';saveUI();applyTheme();if(a==='darkalt')render();return}
 if(a==='setdate'&&t.value){UI.date=t.value;render();return}
-if(a==='adj'){const e=emp(t.dataset.e);const v=Math.round(Number(t.value)||0);const w=DB.att.filter(r=>r.date===UI.date&&r.empId===e.id&&r.status==='work');if(!w.length)return;
+if(a==='adj'){const e=emp(t.dataset.e);let v=Math.round(Number(t.value)||0);if(t.dataset.neg&&v>0)v=-v;const w=DB.att.filter(r=>r.date===UI.date&&r.empId===e.id&&r.status==='work');if(!w.length)return;
 w.forEach(r=>{r.earlyMin=0;r.otMin=0});if(v<0)w[0].earlyMin=-v;else w[0].otMin=v;save();render();
 toast(v?`${e.name}: ${v>0?'tăng ca +':'về sớm/đi trễ '}${v} phút`:`${e.name}: bỏ tăng/giảm giờ`);return}
 if(a==='shf'){const s=shift(t.dataset.id);const k=t.dataset.k;if(k==='rate'){const v=Number(t.value.replace(/\D/g,''));if(v)s.rate=v}else if(t.value)s[k]=t.value;save();render();toast('Đã lưu ca')}
