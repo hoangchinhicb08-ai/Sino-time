@@ -1,8 +1,6 @@
 # SinoTime – App chấm công SINO Coffee
 
 App web cài được như ứng dụng (PWA): chấm công theo ca, ± phút về sớm/tăng ca, tạm ứng, bảng lương, phiếu lương dạng ảnh, xuất Excel, tài khoản và phân quyền.
-
-Phiên bản hiện tại: **1.1.0** (lương cố định theo tháng).
 Không cần bước build: đưa thư mục này lên bất kỳ hosting tĩnh nào có HTTPS (Vercel, Netlify, GitHub Pages) là chạy.
 
 ## Các tệp
@@ -29,19 +27,22 @@ Khi chưa kết nối Supabase, app vẫn chạy với dữ liệu lưu trên ch
 ## Lương cố định theo tháng
 
 Quản trị → Nhân viên → Sửa → nhập **Lương cố định/tháng**. Người có ô này: thực lãnh = lương tháng − tạm ứng (ngày nghỉ chỉ ghi nhận, không trừ lương). Để trống thì tính theo ca như cũ.
-Quán đã cài từ bản 1.0.x cần chạy `supabase/migrations/002_luong_co_dinh.sql` trong SQL Editor **trước khi** cập nhật app.
+Quán đã cài từ bản 1.0.x cần chạy `supabase/migrations/002_luong_co_dinh.sql` và `003_dang_nhap_sdt.sql` trong SQL Editor **trước khi** cập nhật app.
 
 ## Tài khoản và phân quyền
 
-- Chủ quán vào **Quản trị → Tài khoản → Thêm tài khoản**: nhập tên, email, mật khẩu ban đầu và tick các phần được phép thao tác.
-- Các quyền: Chấm công, Tạm ứng, Nhân viên, Ca làm & đơn giá, Cài đặt & dữ liệu, Tài khoản & phân quyền.
-- Mọi tài khoản đều **xem** được toàn bộ số liệu. Phần không được tick thì chỉ xem, các nút sửa bị khóa.
+- Chủ quán vào **Quản trị → Tài khoản → Thêm tài khoản**: nhập tên hiển thị, chọn cách đăng nhập (**SĐT**, **Tên đăng nhập** hoặc **Email**), đặt mật khẩu ban đầu và tick các phần được dùng.
+- Màn hình đăng nhập có 3 lựa chọn SĐT / Tên / Email. SĐT gõ kiểu nào cũng được (`0901 234 567`, `+84901234567`); tên không phân biệt hoa thường, dấu.
+- Các quyền: Xem lương & báo cáo, Chấm công, Tạm ứng, Nhân viên, Ca làm & đơn giá, Cài đặt & dữ liệu, Tài khoản & phân quyền.
+- **Tab nào không được giao quyền thì bị ẩn**. Tổng quan, Bảng lương, Nhân viên cần quyền "Xem lương & báo cáo"; Chấm công và Ca làm cần "Chấm công"; Quản trị chỉ hiện khi có ít nhất một quyền quản trị.
 - Người được giao quyền "Tài khoản & phân quyền" tạo được tài khoản khác nhưng chỉ giao được những quyền mình đang có, và không sửa được tài khoản Chủ quán.
-- Quyền được kiểm tra ở cả app lẫn máy chủ Supabase (Row Level Security), nên không thể vượt quyền bằng cách sửa mã trên trình duyệt.
-- Nếu Supabase đang bật "Confirm email" (mặc định), người mới phải bấm link xác nhận trong email trước khi đăng nhập.
-  Muốn đăng nhập ngay: Supabase → Authentication → Sign In / Providers → Email → tắt **Confirm email**.
-- Nếu giữ Confirm email: Supabase → Authentication → **URL Configuration** → đặt **Site URL** = link Vercel của quán và thêm `https://<link>/**` vào **Redirect URLs**.
-  Không thì link xác nhận trong email sẽ mở `localhost` và báo không kết nối được máy chủ.
+- Quyền sửa dữ liệu được kiểm tra ở cả app lẫn máy chủ Supabase (Row Level Security). Việc ẩn tab là ở giao diện app.
+
+### Đăng nhập bằng SĐT / tên hoạt động thế nào
+
+Supabase Auth đăng nhập bằng email (đăng nhập SĐT thật cần dịch vụ gửi SMS trả phí). App đổi SĐT và tên đăng nhập thành một email nội bộ không nhận thư: `0901234567@sino-times.vercel.app`, `u.chi.hoa@sino-times.vercel.app`. Vì không nhận được thư xác nhận nên **phải tắt Confirm email**: Supabase → Authentication → Sign In / Providers → Email → tắt **Confirm email**.
+
+Nếu vẫn muốn giữ Confirm email cho tài khoản email thật: Supabase → Authentication → **URL Configuration** → đặt **Site URL** = link Vercel của quán và thêm `https://<link>/**` vào **Redirect URLs**. Khi đó tài khoản SĐT/tên tạo xong cần chạy lại `supabase/migrations/003_dang_nhap_sdt.sql` để được đăng nhập.
 
 ## Bảo trì và nâng cấp sau bàn giao
 
