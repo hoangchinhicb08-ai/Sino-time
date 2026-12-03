@@ -5,10 +5,12 @@
 --   * Tài khoản ĐẦU TIÊN đăng ký trong app là CHỦ (owner): toàn quyền.
 --   * Chủ (hoặc người được giao quyền "users") tạo thêm tài khoản trong app → Quản trị → Tài khoản
 --     và tick các phần được phép thao tác.
---   * Mọi tài khoản trong danh sách đều được XEM toàn bộ; phần không được giao thì chỉ xem.
+--   * Tab nào không được giao quyền thì app ẩn đi.
+--   * Đăng nhập bằng SĐT / tên: app đổi thành email nội bộ <sđt>@sino-times.vercel.app hoặc u.<tên>@sino-times.vercel.app.
+--     Cần TẮT "Confirm email" (Authentication → Sign In / Providers → Email).
 --   * Email đăng ký mà không có trong danh sách sẽ không xem được gì.
 --
--- Mã quyền: att = Chấm công, adv = Tạm ứng, emps = Nhân viên, shifts = Ca làm & đơn giá,
+-- Mã quyền: pay = Xem lương & báo cáo, att = Chấm công, adv = Tạm ứng, emps = Nhân viên, shifts = Ca làm & đơn giá,
 --           settings = Cài đặt & dữ liệu, users = Tài khoản & phân quyền
 
 create table if not exists public.app_users (
@@ -92,7 +94,7 @@ $$;
 
 create or replace function public.my_perms() returns text[]
 language sql stable security definer set search_path = public as $$
-  select case when role = 'owner' then array['att','adv','emps','shifts','settings','users'] else perms end
+  select case when role = 'owner' then array['pay','att','adv','emps','shifts','settings','users'] else perms end
   from public.app_users where email = public.me_email();
 $$;
 
@@ -150,3 +152,7 @@ insert into public.settings(id) values (1) on conflict (id) do nothing;
 insert into public.app_users(email, user_id, name, role)
 select lower(email), id, 'Chủ quán', 'owner' from auth.users
 where not exists (select 1 from public.app_users) order by created_at limit 1;
+
+-- Tài khoản SĐT / tên đăng nhập không nhận được email xác nhận: đánh dấu đã xác nhận
+update auth.users set email_confirmed_at = now()
+where email like '%@sino-times.vercel.app' and email_confirmed_at is null;
