@@ -297,7 +297,7 @@ background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(2
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const LOGO="logo.png";
-const APP_VERSION='1.2.0';
+const APP_VERSION='1.2.1';
 try{if(location.hash.startsWith('#sb=')){const c=JSON.parse(atob(decodeURIComponent(location.hash.slice(4))));if(c.url&&c.key){localStorage.setItem('sinotime.sb',JSON.stringify({url:c.url,key:c.key}));localStorage.removeItem('sinotime.auth');localStorage.removeItem('sinotime.cloud')}history.replaceState(null,'',location.pathname+'#tong-quan')}}catch(e){}
 const Store={
 cloudCfg(){try{const c=JSON.parse(localStorage.getItem('sinotime.sb')||'null');return c&&c.url&&c.key?c:null}catch(e){return null}},
@@ -512,8 +512,6 @@ const shiftColor=i=>`color-mix(in srgb,var(--accent) ${100-i*22}%,var(--bg2))`;
 function vDash(){
 const ym=thisYM();const list=emps();const sums=list.map(e=>({e,s:summary(e.id,ym)}));
 const tot=sums.reduce((a,{s})=>({mins:a.mins+s.mins,gross:a.gross+s.gross,adv:a.adv+s.advTotal,net:a.net+s.net,advN:a.advN+s.advs.length}),{mins:0,gross:0,adv:0,net:0,advN:0});
-const cs=currentShift();const ns=nextShift();
-const csCrew=cs?crew(today(),cs.id):null;const onNow=csCrew?csCrew.work.length+csCrew.plan.length:0;
 const max=Math.max(1,...sums.map(x=>x.s.gross));
 return `
 ${DB.demo?`<div class="banner"><b>Dữ liệu mẫu</b><span style="flex:1;min-width:200px">Đây là 5 nhân viên và số liệu ví dụ để bạn xem app hoạt động. Vào Quản trị → Dữ liệu để xóa và nhập nhân viên thật.</span><a class="btn sm" href="#quan-tri" data-act="admintab" data-t="data">Mở Quản trị</a></div>`:''}
@@ -521,15 +519,10 @@ ${DB.demo?`<div class="banner"><b>Dữ liệu mẫu</b><span style="flex:1;min-w
 <div class="bars">${sums.map(({e,s})=>`<div class="bar"><b>${esc(e.name.split(' ').slice(-2).join(' '))}</b><span class="tr"><i style="width:${Math.max(0,s.net)/max*100}%;background:var(--accent)"></i><i style="width:${s.advTotal/max*100}%;background:color-mix(in srgb,var(--warn) 70%,transparent)"></i></span><span class="num muted">${kmoney(s.gross)}</span></div>`).join('')}</div>
 </div>
 <div class="grid g-kpi">
-${kpi('Đang làm',onNow+' người',cs?`${esc(cs.name)} · ${cs.start}–${cs.end}`:'Ngoài giờ ca','cup',true)}
 ${kpi('Giờ công tháng',hrs(tot.mins),ymLabel(ym),'clock')}
 ${kpi('Lương tạm tính',kmoney(tot.gross),'Trước khi trừ tạm ứng','money')}
 ${kpi('Đã tạm ứng',kmoney(tot.adv),tot.advN+' lần trong tháng','wallet')}
 ${kpi('Còn phải trả',kmoney(tot.net),'Thực lãnh tạm tính đến hôm nay','slip')}
-</div>
-<div class="grid g-2">
-${shiftBlock('Ca hiện tại',cs,today())}
-${ns?shiftBlock('Ca tiếp theo',ns.s,ns.date,true):''}
 </div>
 <div class="card"><div class="hd"><h2>Theo nhân viên</h2><span class="grow"></span><a class="btn sm ghost" href="#bang-luong">Bảng lương ${ic('r',16)}</a></div>
 <div class="tw"><table><thead><tr><th>Nhân viên</th><th class="r">Ngày công</th><th class="r">Giờ</th><th class="r">Tạm ứng</th><th class="r">Còn lĩnh</th></tr></thead><tbody>
@@ -918,7 +911,7 @@ sc.querySelector('#uf-del')?.addEventListener('click',async e=>{if(!armOnce(e.cu
 const TOUR=[
 {v:'tong-quan',s:'#tourbtn',t:'Chào mừng đến SinoTime',p:'Đi nhanh qua các chức năng chính. Bấm "Tiếp" để xem từng bước. Muốn xem lại, bấm nút Hướng dẫn này bất cứ lúc nào.'},
 {v:'tong-quan',s:()=>innerWidth<=760?'#bnav':'#nav',t:'Menu chính',p:'Chuyển giữa Tổng quan, Chấm công, Ca làm, Tạm ứng, Bảng lương, Nhân viên và Quản trị.'},
-{v:'tong-quan',s:'#view>.card:not(.banner)',t:'Tổng quan',p:'Cơ cấu lương tháng của từng người: phần còn lĩnh và phần đã tạm ứng. Bên dưới là số người đang làm, giờ công và lương tạm tính.'},
+{v:'tong-quan',s:'#view>.card:not(.banner)',t:'Tổng quan',p:'Cơ cấu lương tháng của từng người: phần còn lĩnh và phần đã tạm ứng. Bên dưới là giờ công, lương tạm tính, tạm ứng và số còn phải trả.'},
 {v:'cham-cong',s:'#attdate',t:'Chọn ngày',p:'Mặc định là hôm nay. Dùng hai mũi tên để lùi hoặc tới từng ngày.'},
 {v:'cham-cong',s:'[data-act=fillplan]',t:'Chấm theo lịch',p:'Một chạm là chấm đủ các ca cố định hôm nay theo lịch đã gán cho từng người.'},
 {v:'cham-cong',s:'.att-row:not(.h) .cells',t:'Bấm vào ca để chấm',p:'Mỗi nhân viên chỉ hiện ca cố định của mình. Bấm một lần là chấm đi làm, bấm lần nữa để bỏ chấm.'},
