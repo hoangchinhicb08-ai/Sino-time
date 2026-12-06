@@ -9,7 +9,7 @@ Không cần bước build: đưa thư mục này lên bất kỳ hosting tĩnh 
 |---|---|
 | `index.html` | Toàn bộ app (giao diện + logic). Hằng `APP_VERSION` ở đầu script là số phiên bản. |
 | `supabase/schema.sql` | Tạo bảng dữ liệu và phân quyền trên Supabase. Chạy lại nhiều lần vẫn an toàn. |
-| `manifest.webmanifest`, `sw.js`, `icon-*.png`, `logo.png` | Phần cài đặt PWA. |
+| `manifest.webmanifest`, `sw.js`, `icon-*.png`, `logo.png`, `hdbizflow.png` | Phần cài đặt PWA. |
 
 ## Cài đặt cho quán mới
 
