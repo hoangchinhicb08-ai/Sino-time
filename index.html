@@ -212,8 +212,14 @@ tfoot td{font-weight:800;border-top:2px solid color-mix(in srgb,var(--ink) 18%,t
 .sum .t{font-weight:800;font-size:17px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
 .sum .t.v{color:var(--accent)}
 .neg{color:var(--bad)} .pos{color:var(--good)}
-.foot{text-align:center;font-size:12px;color:var(--muted);padding-top:8px}
+.foot{text-align:center;font-size:12.5px;color:var(--muted);padding-top:12px;display:flex;flex-direction:column;align-items:center;gap:6px;line-height:1.5}
 .foot b{color:var(--ink)}
+.foot .biz{height:34px;width:auto;display:block;margin-bottom:2px}
+.foot a,.foot .lnk{color:#2F6FD0;font-weight:700;text-decoration:none}
+.foot .sep{opacity:.5;margin:0 6px}
+.foot small{font-size:11.5px;opacity:.85}
+html.dk .foot .biz{background:#F2F4F7;border-radius:10px;padding:4px 8px;box-sizing:content-box}
+html.dk .foot a,html.dk .foot .lnk{color:#7FB0FF}
 .bnav{display:none}
 @media (max-width:1100px){
 .app{grid-template-columns:96px minmax(0,1fr)}
@@ -293,14 +299,19 @@ background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(2
 </div>
 </header>
 <div id="view" class="grid"></div>
-<div class="foot">Powered By <b>Hải Đăng</b> · SinoTime cho SINO Coffee, Lộc Ninh, Bạc Liêu</div>
+<footer class="foot">
+<img class="biz" src="hdbizflow.png" alt="HD BizFlow" width="138" height="34">
+<div>© 2026 <b>HD BizFlow</b><span class="sep">|</span><span id="biz-terms" class="lnk">Điều khoản &amp; Bảo mật</span></div>
+<div>☏ Hotline: <a href="tel:0907704429">0907.704.429</a></div>
+<small>Powered By Hải Đăng · SinoTime cho SINO Coffee</small>
+</footer>
 </main>
 <nav class="bnav" id="bnav"></nav>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const LOGO="logo.png";
-const APP_VERSION='1.2.2';
+const APP_VERSION='1.3.0';
 try{if(location.hash.startsWith('#sb=')){const c=JSON.parse(atob(decodeURIComponent(location.hash.slice(4))));if(c.url&&c.key){localStorage.setItem('sinotime.sb',JSON.stringify({url:c.url,key:c.key}));localStorage.removeItem('sinotime.auth');localStorage.removeItem('sinotime.cloud')}history.replaceState(null,'',location.pathname+'#tong-quan')}}catch(e){}
 const Store={
 cloudCfg(){try{const c=JSON.parse(localStorage.getItem('sinotime.sb')||'null');return c&&c.url&&c.key?c:null}catch(e){return null}},
@@ -477,6 +488,7 @@ for(const k in map)st.setProperty(map[k],t[k]);
 st.setProperty('--hi',dark?'rgba(255,255,255,.06)':'rgba(255,255,255,.75)');
 st.setProperty('--good',dark?'#4FD1A0':'#1F8A5B');st.setProperty('--warn',dark?'#F6C35B':'#B7791F');st.setProperty('--bad',dark?'#FF7B72':'#C0392B');
 st.colorScheme=dark?'dark':'light';
+document.documentElement.classList.toggle('dk',dark);
 document.querySelector('meta[name=theme-color]')?.setAttribute('content',t.bg);
 $('#darksw').checked=dark;$('#modeico').innerHTML=ic(dark?'moon':'sun',18);
 }
